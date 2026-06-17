@@ -161,3 +161,57 @@ For example, if a book has 26 pages of front matter before chapter 1:
 | `book_range "100"` | PDF page 126 |
 
 If the PDF has no embedded labels, use `pdf_range` with a manual offset calculation, or check the page numbers in your PDF viewer.
+
+---
+
+## Architecture
+
+### CLI Flow
+
+```mermaid
+flowchart TD
+    A([python split_pdf.py]) --> B{Arguments provided?}
+    B -- No --> C[run_interactive_menu]
+    B -- Yes --> D{--show-labels?}
+    D -- Yes --> E[show_labels\nprint label transitions]
+    D -- No --> F{mode + range given?}
+    F -- No --> G[argparse error]
+    F -- Yes --> H[split_pdf]
+    C --> H
+    H --> I[parse page range]
+    I --> J[PdfReader]
+    J --> K[PdfWriter\nadd selected pages]
+    K --> L[Write output PDF\nmodules/<stem>/...]
+```
+
+### page-numbering modes
+
+```mermaid
+flowchart LR
+    subgraph pdf_range["pdf_range mode"]
+        P1[range string\ne.g. 1-10] --> P2[parse_pdf_page_range]
+        P2 --> P3[0-indexed page list]
+    end
+
+    subgraph book_range["book_range mode"]
+        B1[range string\ne.g. 171-185] --> B2[build_label_map\nreader.page_labels]
+        B2 --> B3{labels found?}
+        B3 -- No --> B4[exit with error]
+        B3 -- Yes --> B5[parse_book_page_range\nlabel → PDF index]
+        B5 --> B6[0-indexed page list]
+    end
+
+    P3 --> OUT[PdfWriter\nextract pages]
+    B6 --> OUT
+```
+
+### Output path structure
+
+```mermaid
+flowchart LR
+    SRC["source PDF\nbook.pdf"] --> STEM["stem\nbook"]
+    MODE["mode\npdf_range"] --> FNAME
+    RANGE["page range\n1-10"] --> FNAME
+    STEM --> FNAME["filename\nbook-pdf_range-1-10.pdf"]
+    FNAME --> OUT["output path\nmodules/book/book-pdf_range-1-10.pdf"]
+```
