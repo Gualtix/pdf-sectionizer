@@ -170,48 +170,118 @@ If the PDF has no embedded labels, use `pdf_range` with a manual offset calculat
 
 ```mermaid
 flowchart TD
-    A([python split_pdf.py]) --> B{Arguments provided?}
-    B -- No --> C[run_interactive_menu]
-    B -- Yes --> D{--show-labels?}
-    D -- Yes --> E[show_labels\nprint label transitions]
-    D -- No --> F{mode + range given?}
-    F -- No --> G[argparse error]
-    F -- Yes --> H[split_pdf]
-    C --> H
-    H --> I[parse page range]
-    I --> J[PdfReader]
-    J --> K[PdfWriter\nadd selected pages]
-    K --> L[Write output PDF\nmodules/<stem>/...]
+    classDef blue  fill:#1e3a5f,stroke:#3b82f6,stroke-width:2px,color:#ffffff,filter:none
+    classDef green fill:#14352c,stroke:#10b981,stroke-width:2px,color:#ffffff,filter:none
+    classDef red   fill:#3b1a1a,stroke:#ef4444,stroke-width:2px,color:#ffffff,filter:none
+    classDef teal  fill:#0f2d2d,stroke:#14b8a6,stroke-width:2px,color:#ffffff,filter:none
+    classDef gray  fill:#1f1f1f,stroke:#6b7280,stroke-width:2px,color:#ffffff,filter:none
+
+    ENTRY(["python split_pdf.py"])
+    ARGS{Arguments<br>provided?}
+    MENU["run_interactive_menu"]
+    LABELS{--show-labels?}
+    SHOW["show_labels<br>print label transitions"]
+    MODECHECK{mode + range<br>given?}
+    ERR["argparse error"]
+    SPLIT["split_pdf"]
+    PARSE["parse page range"]
+    READER["PdfReader"]
+    WRITER["PdfWriter<br>add selected pages"]
+    OUT["Write output PDF<br>modules/&lt;stem&gt;/..."]
+
+    ENTRY --> ARGS
+    ARGS -- No --> MENU
+    ARGS -- Yes --> LABELS
+    LABELS -- Yes --> SHOW
+    LABELS -- No --> MODECHECK
+    MODECHECK -- No --> ERR
+    MODECHECK -- Yes --> SPLIT
+    MENU --> SPLIT
+    SPLIT --> PARSE
+    PARSE --> READER
+    READER --> WRITER
+    WRITER --> OUT
+
+    class ENTRY,MENU,SPLIT,PARSE,READER,WRITER blue
+    class OUT green
+    class SHOW teal
+    class ERR red
+    class ARGS,LABELS,MODECHECK gray
 ```
 
-### page-numbering modes
+### Page-numbering modes
 
 ```mermaid
 flowchart LR
-    subgraph pdf_range["pdf_range mode"]
-        P1[range string\ne.g. 1-10] --> P2[parse_pdf_page_range]
-        P2 --> P3[0-indexed page list]
+    classDef blue  fill:#1e3a5f,stroke:#3b82f6,stroke-width:2px,color:#ffffff,filter:none
+    classDef green fill:#14352c,stroke:#10b981,stroke-width:2px,color:#ffffff,filter:none
+    classDef red   fill:#3b1a1a,stroke:#ef4444,stroke-width:2px,color:#ffffff,filter:none
+    classDef teal  fill:#0f2d2d,stroke:#14b8a6,stroke-width:2px,color:#ffffff,filter:none
+    classDef gray  fill:#1f1f1f,stroke:#6b7280,stroke-width:2px,color:#ffffff,filter:none
+
+    subgraph PDF["pdf_range mode"]
+        P1["range string<br>e.g. 1-10"]
+        P2["parse_pdf_page_range"]
+        P3["0-indexed page list"]
+        P1 --> P2 --> P3
     end
 
-    subgraph book_range["book_range mode"]
-        B1[range string\ne.g. 171-185] --> B2[build_label_map\nreader.page_labels]
-        B2 --> B3{labels found?}
-        B3 -- No --> B4[exit with error]
-        B3 -- Yes --> B5[parse_book_page_range\nlabel → PDF index]
-        B5 --> B6[0-indexed page list]
+    subgraph BOOK["book_range mode"]
+        B1["range string<br>e.g. 171-185"]
+        B2["build_label_map<br>reader.page_labels"]
+        B3{labels found?}
+        B4["exit with error"]
+        B5["parse_book_page_range<br>label → PDF index"]
+        B6["0-indexed page list"]
+        B1 --> B2 --> B3
+        B3 -- No --> B4
+        B3 -- Yes --> B5 --> B6
     end
 
-    P3 --> OUT[PdfWriter\nextract pages]
+    OUT["PdfWriter<br>extract pages"]
+    P3 --> OUT
     B6 --> OUT
+
+    style PDF  fill:#1e1e38,stroke:#3b82f6,stroke-width:2px,color:#ffffff,filter:none
+    style BOOK fill:#1e1e38,stroke:#3b82f6,stroke-width:2px,color:#ffffff,filter:none
+
+    class P1,P2,B1,B2,B5 blue
+    class P3,B6 teal
+    class OUT green
+    class B4 red
+    class B3 gray
 ```
 
 ### Output path structure
 
 ```mermaid
 flowchart LR
-    SRC["source PDF\nbook.pdf"] --> STEM["stem\nbook"]
-    MODE["mode\npdf_range"] --> FNAME
-    RANGE["page range\n1-10"] --> FNAME
-    STEM --> FNAME["filename\nbook-pdf_range-1-10.pdf"]
-    FNAME --> OUT["output path\nmodules/book/book-pdf_range-1-10.pdf"]
+    classDef blue  fill:#1e3a5f,stroke:#3b82f6,stroke-width:2px,color:#ffffff,filter:none
+    classDef green fill:#14352c,stroke:#10b981,stroke-width:2px,color:#ffffff,filter:none
+    classDef gray  fill:#1f1f1f,stroke:#6b7280,stroke-width:2px,color:#ffffff,filter:none
+
+    subgraph Inputs["Inputs"]
+        SRC["source PDF<br>book.pdf"]
+        MODE["mode<br>pdf_range"]
+        RANGE["page range<br>1-10"]
+    end
+
+    subgraph Output["Output"]
+        STEM["stem<br>book"]
+        FNAME["filename<br>book-pdf_range-1-10.pdf"]
+        OUT["output path<br>modules/book/book-pdf_range-1-10.pdf"]
+    end
+
+    SRC --> STEM
+    MODE --> FNAME
+    RANGE --> FNAME
+    STEM --> FNAME
+    FNAME --> OUT
+
+    style Inputs fill:#1e1e38,stroke:#3b82f6,stroke-width:2px,color:#ffffff,filter:none
+    style Output fill:#142824,stroke:#10b981,stroke-width:2px,color:#ffffff,filter:none
+
+    class SRC,MODE,RANGE blue
+    class STEM,FNAME gray
+    class OUT green
 ```
